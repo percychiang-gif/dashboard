@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投資儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #1a1a24;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e8f0;
+  --text2: #8888a0;
+  --text3: #555568;
+  --purple: #7c6fcd;
+  --purple-light: #a99de8;
+  --green: #4ade80;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --blue: #60a5fa;
+  --teal: #2dd4bf;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.header {
+  padding: 24px 24px 0;
+  border-bottom: 0.5px solid var(--border);
+  background: var(--bg2);
+}
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+.logo {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+.logo span { color: var(--purple-light); }
+.date {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+}
+.main-tabs {
+  display: flex;
+  gap: 0;
+}
+.main-tab {
+  padding: 10px 20px;
+  font-size: 13px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: var(--text2);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.main-tab.on {
+  color: var(--purple-light);
+  border-bottom-color: var(--purple-light);
+  font-weight: 500;
+}
+.main-tab:hover { color: var(--text); }
+.content { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+.page { display: none; }
+.page.on { display: block; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+@media(max-width:768px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } }
+.kpi {
+  background: var(--bg2);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.kpi-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
+.kpi-val { font-size: 20px; font-weight: 600; font-family: 'DM Mono', monospace; letter-spacing: -0.5px; }
+.kpi-sub { font-size: 11px; color: var(--text2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.filter-btn {
+  font-size: 12px;
+  border: 0.5px solid var(--border2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text2);
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.filter-btn:hover { border-color: var(--purple); color: var(--text); }
+.filter-btn.on { background: rgba(124,111,205,0.2); color: var(--purple-light); border-color: var(--purple); font-weight: 500; }
+.search-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 6px 12px;
+  font-size: 12px;
+  border: 0.5px solid var(--border2);
+  border-radius: 6px;
+  background: var(--bg2);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--purple); }
+.search-input::placeholder { color: var(--text3); }
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 0.5px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead { background: var(--bg3); }
+th {
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text3);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  border-bottom: 0.5px solid var(--border);
+}
+th:hover { color: var(--text); }
+td { padding: 10px 12px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+tr.mine td { background: rgba(124,111,205,0.06); }
+tr.mine td:first-child { border-left: 2px solid var(--purple); }
+.ticker-name { font-weight: 500; font-size: 12px; color: var(--text); font-family: 'DM Mono', monospace; }
+.etf-name { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 4px;
+  vertical-align: middle;
+  font-weight: 500;
+}
+.tag-us { background: rgba(96,165,250,0.15); color: #93c5fd; }
+.tag-tw { background: rgba(74,222,128,0.12); color: #6ee7b7; }
+.tag-gl { background: rgba(251,191,36,0.12); color: #fcd34d; }
+.tag-lev { background: rgba(248,113,113,0.12); color: #fca5a5; }
+.tag-bond { background: rgba(167,139,250,0.15); color: #c4b5fd; }
+.pos { color: var(--green); font-weight: 500; font-family: 'DM Mono', monospace; }
+.neg { color: var(--red); font-weight: 500; font-family: 'DM Mono', monospace; }
+.neu { color: var(--text3); font-family: 'DM Mono', monospace; }
+.fee-chip {
+  display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500;
+  font-family: 'DM Mono', monospace;
+}
+.fee-low { background: rgba(74,222,128,0.12); color: #6ee7b7; }
+.fee-mid { background: rgba(251,191,36,0.12); color: #fcd34d; }
+.fee-high { background: rgba(248,113,113,0.12); color: #fca5a5; }
+.yield-chip {
+  display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px;
+  background: rgba(167,139,250,0.15); color: #c4b5fd; font-weight: 500;
+  font-family: 'DM Mono', monospace;
+}
+.bar-bg { width: 60px; height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 2px; }
+.sort-arrow { font-size: 10px; opacity: 0.6; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 11px; color: var(--text3); }
+.leg-item { display: flex; align-items: center; gap: 4px; }
+.leg-sq { width: 8px; height: 8px; border-radius: 2px; }
+
+/* Bond Page */
+.bond-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+@media(max-width:768px){ .bond-summary { grid-template-columns: repeat(2,1fr); } }
+.bond-cards { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; margin-bottom: 20px; }
+@media(max-width:768px){ .bond-cards { grid-template-columns: 1fr; } }
+.bond-card {
+  background: var(--bg2);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.bond-card:hover { border-color: var(--border2); }
+.bond-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.bond-ticker-big { font-size: 14px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--text); }
+.bond-issuer { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.bond-coupon-big { font-size: 22px; font-weight: 600; color: var(--purple-light); font-family: 'DM Mono', monospace; }
+.bond-coupon-label { font-size: 10px; color: var(--text3); text-align: right; margin-top: 1px; }
+.bond-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; }
+.bond-row:last-child { border-bottom: none; }
+.bond-lbl { color: var(--text3); }
+.bond-val { font-weight: 500; font-family: 'DM Mono', monospace; }
+.progress-wrap { margin: 10px 0 4px; }
+.progress-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+.progress-track { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; background: var(--purple); }
+.cashflow-card {
+  background: var(--bg2);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.cashflow-title { font-size: 12px; color: var(--text3); margin-bottom: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+.cf-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+.cf-row:last-child { border-bottom: none; padding-top: 12px; }
+.cf-left { display: flex; align-items: center; gap: 8px; }
+.cf-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.cf-total { font-weight: 600; font-size: 14px; }
+.notice { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(251,191,36,0.12); color: #fcd34d; margin-left: 6px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">投資<span>儀表板</span></div>
+    <div class="date">更新於 2026/05/19</div>
+  </div>
+  <div class="main-tabs">
+    <button class="main-tab on" onclick="switchPage('etf',this)">ETF 比較</button>
+    <button class="main-tab" onclick="switchPage('bond',this)">我的債券</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ETF PAGE -->
+<div id="page-etf" class="page on">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">今年最佳</div>
+      <div class="kpi-val pos" id="kpi-best-ytd">-</div>
+      <div class="kpi-sub" id="kpi-best-ytd-name">-</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">近三年最佳</div>
+      <div class="kpi-val pos" id="kpi-best-3y">-</div>
+      <div class="kpi-sub" id="kpi-best-3y-name">-</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">最低費用率</div>
+      <div class="kpi-val" style="color:var(--teal)" id="kpi-lowest-fee">-</div>
+      <div class="kpi-sub" id="kpi-lowest-fee-name">-</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">債券最高殖利率</div>
+      <div class="kpi-val" style="color:var(--purple-light)" id="kpi-best-yield">-</div>
+      <div class="kpi-sub" id="kpi-best-yield-name">-</div>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <button class="filter-btn on" onclick="setFilter('all',this)">全部</button>
+    <button class="filter-btn" onclick="setFilter('us',this)">美股</button>
+    <button class="filter-btn" onclick="setFilter('tw',this)">台股</button>
+    <button class="filter-btn" onclick="setFilter('gl',this)">全球</button>
+    <button class="filter-btn" onclick="setFilter('bond',this)">債券ETF</button>
+    <button class="filter-btn" onclick="setFilter('lev',this)">槓桿</button>
+    <button class="filter-btn" onclick="setFilter('mine',this)">我的持倉</button>
+    <input class="search-input" type="text" placeholder="搜尋 ETF 代號或名稱..." oninput="onSearch(this.value)">
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('ticker')">代號 <span class="sort-arrow" id="sort-ticker"></span></th>
+          <th onclick="sortBy('ytd')">今年 <span class="sort-arrow" id="sort-ytd">↓</span></th>
+          <th onclick="sortBy('y3')">3年年化 <span class="sort-arrow" id="sort-y3"></span></th>
+          <th onclick="sortBy('y5')">5年年化 <span class="sort-arrow" id="sort-y5"></span></th>
+          <th onclick="sortBy('fee')">費用率 <span class="sort-arrow" id="sort-fee"></span></th>
+          <th onclick="sortBy('yield')">殖利率 <span class="sort-arrow" id="sort-yield"></span></th>
+          <th>走勢</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><div class="leg-sq" style="background:rgba(74,222,128,0.4)"></div>費用率低(&lt;0.1%)</div>
+    <div class="leg-item"><div class="leg-sq" style="background:rgba(251,191,36,0.4)"></div>費用率中(0.1~0.5%)</div>
+    <div class="leg-item"><div class="leg-sq" style="background:rgba(248,113,113,0.4)"></div>費用率高(&gt;0.5%)</div>
+    <div class="leg-item"><div class="leg-sq" style="background:rgba(167,139,250,0.4)"></div>殖利率</div>
+    <div class="leg-item"><div class="leg-sq" style="background:rgba(124,111,205,0.4)"></div>我的持倉</div>
+  </div>
+</div>
+
+<!-- BOND PAGE -->
+<div id="page-bond" class="page">
+  <div class="bond-summary">
+    <div class="kpi">
+      <div class="kpi-label">年總配息</div>
+      <div class="kpi-val" style="color:var(--purple-light)">$106,042</div>
+      <div class="kpi-sub">USD · 約 339 萬 TWD</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">扣息後淨配息</div>
+      <div class="kpi-val pos">$76,117</div>
+      <div class="kpi-sub">USD · 約 243 萬 TWD</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">加權平均票息</div>
+      <div class="kpi-val" style="color:var(--purple-light)">5.37%</div>
+      <div class="kpi-sub">借款成本 2.52%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">債券到期年份</div>
+      <div class="kpi-val" style="color:var(--amber)">2036</div>
+      <div class="kpi-sub">T 2026/11 最先到期</div>
+    </div>
+  </div>
+
+  <div class="bond-cards">
+    <div class="bond-card">
+      <div class="bond-card-header">
+        <div>
+          <div class="bond-ticker-big">BAC 5.464%</div>
+          <div class="bond-issuer">美國銀行 · 到期 2036/05/09</div>
+        </div>
+        <div>
+          <div class="bond-coupon-big">5.464%</div>
+          <div class="bond-coupon-label">年票息</div>
+        </div>
+      </div>
+      <div class="bond-row"><span class="bond-lbl">面額</span><span class="bond-val">$500,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">買入成本</span><span class="bond-val neg">$540,300 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">帳面損益</span><span class="bond-val neg">-$40,300（-7.46%）</span></div>
+      <div class="bond-row"><span class="bond-lbl">每年配息</span><span class="bond-val pos">+$27,320 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">配息月份</span><span class="bond-val" style="color:var(--text2)">5月、11月</span></div>
+      <div class="bond-row"><span class="bond-lbl">10年總配息</span><span class="bond-val pos">≈ +$273,200</span></div>
+      <div class="progress-wrap">
+        <div class="progress-labels"><span>2026年</span><span>到期 2036年</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:10%"></div></div>
+      </div>
+    </div>
+
+    <div class="bond-card">
+      <div class="bond-card-header">
+        <div>
+          <div class="bond-ticker-big">JPM 5.572%</div>
+          <div class="bond-issuer">摩根大通 · 到期 2036/04/22</div>
+        </div>
+        <div>
+          <div class="bond-coupon-big">5.572%</div>
+          <div class="bond-coupon-label">年票息</div>
+        </div>
+      </div>
+      <div class="bond-row"><span class="bond-lbl">面額</span><span class="bond-val">$500,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">買入成本</span><span class="bond-val neg">$540,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">帳面損益</span><span class="bond-val neg">-$40,000（-7.41%）</span></div>
+      <div class="bond-row"><span class="bond-lbl">每年配息</span><span class="bond-val pos">+$27,860 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">配息月份</span><span class="bond-val" style="color:var(--text2)">4月、10月</span></div>
+      <div class="bond-row"><span class="bond-lbl">10年總配息</span><span class="bond-val pos">≈ +$278,600</span></div>
+      <div class="progress-wrap">
+        <div class="progress-labels"><span>2026年</span><span>到期 2036年</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:10%"></div></div>
+      </div>
+    </div>
+
+    <div class="bond-card">
+      <div class="bond-card-header">
+        <div>
+          <div class="bond-ticker-big">MS 5.664%</div>
+          <div class="bond-issuer">摩根史坦利 · 到期 2036/04/17</div>
+        </div>
+        <div>
+          <div class="bond-coupon-big">5.664%</div>
+          <div class="bond-coupon-label">年票息</div>
+        </div>
+      </div>
+      <div class="bond-row"><span class="bond-lbl">面額</span><span class="bond-val">$200,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">買入成本</span><span class="bond-val neg">$216,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">帳面損益</span><span class="bond-val neg">-$16,000（-7.41%）</span></div>
+      <div class="bond-row"><span class="bond-lbl">每年配息</span><span class="bond-val pos">+$11,328 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">配息月份</span><span class="bond-val" style="color:var(--text2)">4月、10月</span></div>
+      <div class="bond-row"><span class="bond-lbl">10年總配息</span><span class="bond-val pos">≈ +$113,280</span></div>
+      <div class="progress-wrap">
+        <div class="progress-labels"><span>2026年</span><span>到期 2036年</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:10%"></div></div>
+      </div>
+    </div>
+
+    <div class="bond-card" style="border-color:rgba(251,191,36,0.3)">
+      <div class="bond-card-header">
+        <div>
+          <div class="bond-ticker-big">T 4.25% <span class="notice">⚠ 年底到期</span></div>
+          <div class="bond-issuer">美國國債 · 到期 2026/11/30</div>
+        </div>
+        <div>
+          <div class="bond-coupon-big" style="color:var(--amber)">4.25%</div>
+          <div class="bond-coupon-label">年票息</div>
+        </div>
+      </div>
+      <div class="bond-row"><span class="bond-lbl">面額</span><span class="bond-val">$300,000 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">買入成本</span><span class="bond-val neg">$305,700 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">帳面損益</span><span class="bond-val neg">-$5,700（-1.86%）</span></div>
+      <div class="bond-row"><span class="bond-lbl">每年配息</span><span class="bond-val pos">+$12,750 USD</span></div>
+      <div class="bond-row"><span class="bond-lbl">配息月份</span><span class="bond-val" style="color:var(--text2)">5月、11月（到期）</span></div>
+      <div class="bond-row"><span class="bond-lbl">到期返還本金</span><span class="bond-val pos">+$300,000 USD</span></div>
+      <div class="progress-wrap">
+        <div class="progress-labels"><span>2026年</span><span>到期 2026/11</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:92%;background:var(--amber)"></div></div>
+      </div>
+    </div>
+
+    <div class="bond-card" style="grid-column: 1 / -1;">
+      <div class="bond-card-header">
+        <div>
+          <div class="bond-ticker-big">UBS 5.58% <span class="notice">⏳ 配息待入帳</span></div>
+          <div class="bond-issuer">瑞銀集團 · 到期 2036/05/09</div>
+        </div>
+        <div>
+          <div class="bond-coupon-big">5.58%</div>
+          <div class="bond-coupon-label">年票息</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
+        <div class="bond-row"><span class="bond-lbl">面額</span><span class="bond-val">$480,000 USD</span></div>
+        <div class="bond-row"><span class="bond-lbl">每年配息</span><span class="bond-val pos">+$26,784 USD</span></div>
+        <div class="bond-row"><span class="bond-lbl">買入成本</span><span class="bond-val neg">$520,320 USD</span></div>
+        <div class="bond-row"><span class="bond-lbl">配息月份</span><span class="bond-val" style="color:var(--text2)">5月、11月</span></div>
+        <div class="bond-row"><span class="bond-lbl">帳面損益</span><span class="bond-val neg">-$40,320（-7.75%）</span></div>
+        <div class="bond-row"><span class="bond-lbl">10年總配息</span><span class="bond-val pos">≈ +$267,840</span></div>
+      </div>
+      <div class="progress-wrap" style="margin-top:8px">
+        <div class="progress-labels"><span>2026年</span><span>到期 2036年</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:10%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cashflow-card">
+    <div class="cashflow-title">配息時間軸</div>
+    <div class="cf-row">
+      <div class="cf-left">
+        <div class="cf-dot" style="background:var(--purple)"></div>
+        <span>4月（JPM + MS）</span>
+      </div>
+      <span class="pos">+$19,594 USD <span style="color:var(--text3);font-size:11px">≈ 62.7萬 TWD</span></span>
+    </div>
+    <div class="cf-row">
+      <div class="cf-left">
+        <div class="cf-dot" style="background:var(--blue)"></div>
+        <span>5月（BAC + T + UBS）</span>
+      </div>
+      <span class="pos">+$33,427 USD <span style="color:var(--text3);font-size:11px">≈ 107萬 TWD</span></span>
+    </div>
+    <div class="cf-row">
+      <div class="cf-left">
+        <div class="cf-dot" style="background:var(--purple)"></div>
+        <span>10月（JPM + MS）</span>
+      </div>
+      <span class="pos">+$19,594 USD <span style="color:var(--text3);font-size:11px">≈ 62.7萬 TWD</span></span>
+    </div>
+    <div class="cf-row">
+      <div class="cf-left">
+        <div class="cf-dot" style="background:var(--blue)"></div>
+        <span>11月（BAC + UBS + T 到期本金）</span>
+      </div>
+      <span class="pos">+$27,052 + $300,000 USD</span>
+    </div>
+    <div class="cf-row">
+      <div class="cf-left cf-total">年度淨配息（扣質押利息）</div>
+      <span class="pos cf-total">+$76,117 USD <span style="color:var(--text3);font-size:12px;font-weight:400">≈ 243萬 TWD</span></span>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const etfs = [
+  {ticker:'VOO', name:'Vanguard S&P 500', cat:'us', ytd:4.2, y3:11.8, y5:14.2, fee:0.03, yield:1.3, mine:true},
+  {ticker:'VTI', name:'Vanguard全美市場', cat:'us', ytd:3.8, y3:11.2, y5:13.8, fee:0.03, yield:1.4, mine:true},
+  {ticker:'QQQM', name:'Invesco NASDAQ 100 Mini', cat:'us', ytd:6.2, y3:14.6, y5:18.3, fee:0.15, yield:0.5, mine:true},
+  {ticker:'QQQ', name:'Invesco NASDAQ 100', cat:'us', ytd:6.1, y3:14.5, y5:18.2, fee:0.20, yield:0.5, mine:false},
+  {ticker:'VT', name:'Vanguard全世界', cat:'gl', ytd:3.1, y3:9.4, y5:11.6, fee:0.07, yield:1.8, mine:true},
+  {ticker:'VGT', name:'Vanguard資訊科技', cat:'us', ytd:7.8, y3:16.2, y5:21.4, fee:0.10, yield:0.6, mine:false},
+  {ticker:'SPY', name:'SPDR S&P 500', cat:'us', ytd:4.1, y3:11.7, y5:14.1, fee:0.09, yield:1.3, mine:false},
+  {ticker:'SOXX', name:'iShares半導體', cat:'us', ytd:12.4, y3:18.6, y5:24.8, fee:0.35, yield:0.8, mine:false},
+  {ticker:'SMH', name:'VanEck半導體', cat:'us', ytd:13.1, y3:19.2, y5:25.6, fee:0.35, yield:0.6, mine:false},
+  {ticker:'SOXL', name:'Direxion半導體3X', cat:'lev', ytd:38.6, y3:22.4, y5:18.2, fee:0.76, yield:null, mine:false},
+  {ticker:'TQQQ', name:'ProShares NASDAQ3X', cat:'lev', ytd:18.2, y3:16.8, y5:24.1, fee:0.86, yield:null, mine:false},
+  {ticker:'ARKK', name:'ARK Innovation', cat:'us', ytd:-8.4, y3:-12.6, y5:-4.2, fee:0.75, yield:0.0, mine:false},
+  {ticker:'GLD', name:'SPDR黃金', cat:'gl', ytd:18.4, y3:12.6, y5:13.1, fee:0.40, yield:null, mine:false},
+  {ticker:'SCHD', name:'Schwab股息', cat:'us', ytd:3.4, y3:8.6, y5:11.4, fee:0.06, yield:3.8, mine:false},
+  {ticker:'VIG', name:'Vanguard股息成長', cat:'us', ytd:4.8, y3:9.4, y5:12.1, fee:0.06, yield:1.8, mine:false},
+  {ticker:'JEPI', name:'JPMorgan股息增強', cat:'us', ytd:2.8, y3:7.4, y5:null, fee:0.35, yield:7.2, mine:false},
+  {ticker:'JEPQ', name:'JPMorgan NASDAQ增強', cat:'us', ytd:4.6, y3:null, y5:null, fee:0.35, yield:9.4, mine:false},
+  {ticker:'0050', name:'元大台灣50', cat:'tw', ytd:8.4, y3:18.2, y5:16.4, fee:0.43, yield:3.2, mine:true},
+  {ticker:'006208', name:'富邦台灣50', cat:'tw', ytd:8.2, y3:17.8, y5:16.1, fee:0.20, yield:3.0, mine:false},
+  {ticker:'00878', name:'國泰永續高股息', cat:'tw', ytd:6.4, y3:14.6, y5:13.2, fee:0.56, yield:6.8, mine:false},
+  {ticker:'00919', name:'群益台灣精選高息', cat:'tw', ytd:5.8, y3:13.4, y5:null, fee:0.60, yield:7.2, mine:false},
+  {ticker:'009816', name:'凱基台灣TOP50', cat:'tw', ytd:9.2, y3:null, y5:null, fee:0.40, yield:0.0, mine:true},
+  {ticker:'00830', name:'國泰費城半導體', cat:'tw', ytd:14.6, y3:22.4, y5:null, fee:0.60, yield:2.1, mine:true},
+  {ticker:'00981A', name:'主動統一台灣', cat:'tw', ytd:8.8, y3:null, y5:null, fee:0.85, yield:0.0, mine:true},
+  {ticker:'AGG', name:'iShares綜合債券', cat:'bond', ytd:-1.2, y3:-0.8, y5:0.4, fee:0.03, yield:4.2, mine:false},
+  {ticker:'BND', name:'Vanguard總體債券', cat:'bond', ytd:-1.1, y3:-0.6, y5:0.6, fee:0.03, yield:4.1, mine:false},
+  {ticker:'TLT', name:'iShares 20年期美債', cat:'bond', ytd:-4.2, y3:-8.6, y5:-4.8, fee:0.15, yield:4.8, mine:false},
+  {ticker:'IEF', name:'iShares 7-10年期美債', cat:'bond', ytd:-1.8, y3:-2.4, y5:-1.2, fee:0.15, yield:4.3, mine:false},
+  {ticker:'SHY', name:'iShares 1-3年期美債', cat:'bond', ytd:1.2, y3:1.8, y5:1.4, fee:0.15, yield:4.6, mine:false},
+  {ticker:'SGOV', name:'iShares 0-3月期美債', cat:'bond', ytd:2.1, y3:3.2, y5:null, fee:0.09, yield:5.1, mine:false},
+  {ticker:'BIL', name:'SPDR 1-3月期美債', cat:'bond', ytd:2.0, y3:3.1, y5:2.4, fee:0.14, yield:5.0, mine:false},
+  {ticker:'VCIT', name:'Vanguard中期公司債', cat:'bond', ytd:-0.8, y3:0.4, y5:1.8, fee:0.04, yield:5.2, mine:false},
+  {ticker:'VCSH', name:'Vanguard短期公司債', cat:'bond', ytd:1.4, y3:2.2, y5:2.4, fee:0.04, yield:5.0, mine:false},
+  {ticker:'LQD', name:'iShares投資級公司債', cat:'bond', ytd:-2.1, y3:-1.8, y5:0.2, fee:0.14, yield:5.4, mine:false},
+  {ticker:'HYG', name:'iShares高收益債', cat:'bond', ytd:2.4, y3:3.6, y5:4.2, fee:0.48, yield:7.8, mine:false},
+  {ticker:'JNK', name:'SPDR高收益債', cat:'bond', ytd:2.2, y3:3.4, y5:4.0, fee:0.40, yield:7.6, mine:false},
+  {ticker:'EMB', name:'iShares新興市場美元債', cat:'bond', ytd:1.8, y3:2.4, y5:2.8, fee:0.39, yield:6.8, mine:false},
+  {ticker:'BNDW', name:'Vanguard全球債券', cat:'bond', ytd:-1.4, y3:-1.2, y5:0.2, fee:0.05, yield:3.8, mine:false},
+  {ticker:'TIP', name:'iShares抗通膨債', cat:'bond', ytd:0.8, y3:0.6, y5:2.4, fee:0.19, yield:3.2, mine:false},
+  {ticker:'00697B', name:'元大美債20年', cat:'bond', ytd:-3.8, y3:-7.2, y5:-4.2, fee:0.15, yield:4.6, mine:false},
+  {ticker:'00679B', name:'元大美債7-10年', cat:'bond', ytd:-1.6, y3:-2.2, y5:-1.0, fee:0.15, yield:4.2, mine:false},
+  {ticker:'00725B', name:'國泰投資級公司債', cat:'bond', ytd:-1.8, y3:-1.4, y5:0.4, fee:0.25, yield:5.2, mine:false},
+  {ticker:'VUG', name:'Vanguard成長', cat:'us', ytd:5.8, y3:13.2, y5:17.4, fee:0.04, yield:0.5, mine:false},
+  {ticker:'VB', name:'Vanguard小型', cat:'us', ytd:0.8, y3:6.4, y5:8.8, fee:0.05, yield:1.8, mine:false},
+  {ticker:'IWM', name:'iShares羅素2000', cat:'us', ytd:0.4, y3:5.8, y5:8.2, fee:0.19, yield:1.4, mine:false},
+  {ticker:'SPLG', name:'SPDR S&P 500 Low Cost', cat:'us', ytd:4.2, y3:11.8, y5:14.2, fee:0.02, yield:1.3, mine:false},
+  {ticker:'XLK', name:'SPDR科技', cat:'us', ytd:7.2, y3:15.4, y5:19.8, fee:0.09, yield:0.7, mine:false},
+  {ticker:'XLF', name:'SPDR金融', cat:'us', ytd:8.6, y3:12.4, y5:11.2, fee:0.09, yield:1.8, mine:false},
+  {ticker:'VNQ', name:'Vanguard不動產', cat:'us', ytd:2.6, y3:4.8, y5:6.2, fee:0.13, yield:4.2, mine:false},
+  {ticker:'IEFA', name:'iShares已開發市場', cat:'gl', ytd:5.2, y3:7.6, y5:8.8, fee:0.07, yield:3.2, mine:false},
+];
+
+let currentFilter='all', currentSort='ytd', sortAsc=false, searchVal='';
+
+function fmt(v){
+  if(v===null) return '<span class="neu">—</span>';
+  const cls=v>0?'pos':v<0?'neg':'neu';
+  return `<span class="${cls}">${v>0?'+':''}${v.toFixed(1)}%</span>`;
+}
+function fmtFee(v){
+  const cls=v<0.1?'fee-low':v<=0.5?'fee-mid':'fee-high';
+  return `<span class="fee-chip ${cls}">${v.toFixed(2)}%</span>`;
+}
+function fmtYield(v){
+  if(v===null) return '<span class="neu">—</span>';
+  if(v===0) return '<span class="neu">0%</span>';
+  return `<span class="yield-chip">${v.toFixed(1)}%</span>`;
+}
+function catTag(cat){
+  const map={us:'美股',tw:'台股',gl:'全球',lev:'槓桿',bond:'債券ETF'};
+  return `<span class="tag tag-${cat}">${map[cat]}</span>`;
+}
+
+function updateKPI(data){
+  const withYtd=data.filter(e=>e.ytd!==null);
+  const withY3=data.filter(e=>e.y3!==null);
+  const withYield=data.filter(e=>e.yield!==null&&e.yield>0);
+  if(withYtd.length){const b=withYtd.reduce((a,c)=>a.ytd>c.ytd?a:c);document.getElementById('kpi-best-ytd').textContent=`${b.ticker} +${b.ytd.toFixed(1)}%`;document.getElementById('kpi-best-ytd-name').textContent=b.name;}
+  if(withY3.length){const b=withY3.reduce((a,c)=>a.y3>c.y3?a:c);document.getElementById('kpi-best-3y').textContent=`${b.ticker} +${b.y3.toFixed(1)}%`;document.getElementById('kpi-best-3y-name').textContent=b.name;}
+  const low=data.reduce((a,b)=>a.fee<b.fee?a:b);
+  document.getElementById('kpi-lowest-fee').textContent=`${low.ticker} ${low.fee.toFixed(2)}%`;
+  document.getElementById('kpi-lowest-fee-name').textContent=low.name;
+  if(withYield.length){const b=withYield.reduce((a,c)=>a.yield>c.yield?a:c);document.getElementById('kpi-best-yield').textContent=`${b.ticker} ${b.yield.toFixed(1)}%`;document.getElementById('kpi-best-yield-name').textContent=b.name;}
+}
+
+function render(){
+  let data=etfs.filter(e=>{
+    const mc=currentFilter==='all'||(currentFilter==='mine'?e.mine:e.cat===currentFilter);
+    const ms=searchVal===''||e.ticker.toLowerCase().includes(searchVal.toLowerCase())||e.name.toLowerCase().includes(searchVal.toLowerCase());
+    return mc&&ms;
+  });
+  data.sort((a,b)=>{
+    let av=a[currentSort],bv=b[currentSort];
+    if(av===null||av===undefined)av=sortAsc?999:-999;
+    if(bv===null||bv===undefined)bv=sortAsc?999:-999;
+    if(currentSort==='ticker'){av=a.ticker;bv=b.ticker;}
+    if(typeof av==='string')return sortAsc?av.localeCompare(bv):bv.localeCompare(av);
+    return sortAsc?av-bv:bv-av;
+  });
+  updateKPI(data);
+  const maxYtd=Math.max(...data.filter(e=>e.ytd!==null).map(e=>Math.abs(e.ytd)),1);
+  const rows=data.map(e=>{
+    const barW=e.ytd!==null?Math.round(Math.abs(e.ytd)/maxYtd*100):0;
+    const barColor=e.ytd!==null?(e.ytd>=0?'#4ade80':'#f87171'):'#555';
+    return `<tr class="${e.mine?'mine':''}">
+      <td><div class="ticker-name">${e.ticker}${catTag(e.cat)}</div><div class="etf-name">${e.name}</div></td>
+      <td>${fmt(e.ytd)}</td><td>${fmt(e.y3)}</td><td>${fmt(e.y5)}</td>
+      <td>${fmtFee(e.fee)}</td><td>${fmtYield(e.yield)}</td>
+      <td><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${barColor}"></div></div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tbody').innerHTML=rows||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px">找不到符合的ETF</td></tr>';
+  ['ticker','ytd','y3','y5','fee','yield'].forEach(k=>{const el=document.getElementById('sort-'+k);if(el)el.textContent=currentSort===k?(sortAsc?'↑':'↓'):'';});
+}
+
+function setFilter(cat,btn){currentFilter=cat;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();}
+function sortBy(key){if(currentSort===key)sortAsc=!sortAsc;else{currentSort=key;sortAsc=false;}render();}
+function onSearch(val){searchVal=val;render();}
+function switchPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.main-tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('on');
+  btn.classList.add('on');
+}
+render();
+</script>
+</body>
+</html>

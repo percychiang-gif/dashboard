@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>持倉預估儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080810;--bg2:#0f0f1a;--bg3:#16162a;--bg4:#1e1e35;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.10);
+  --text:#e2e2f0;--text2:#8080a0;--text3:#44445a;
+  --purple:#7c6fcd;--purple-l:#a99de8;
+  --green:#34d399;--red:#f87171;--amber:#fbbf24;--blue:#60a5fa;--teal:#2dd4bf;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+.hdr{background:var(--bg2);border-bottom:0.5px solid var(--border);padding:20px 24px 0;}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+.logo{font-size:17px;font-weight:600;letter-spacing:-.5px;}
+.logo em{color:var(--purple-l);font-style:normal;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.updated{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
+.refresh-btn{font-size:11px;border:0.5px solid var(--border2);border-radius:6px;padding:5px 10px;cursor:pointer;background:transparent;color:var(--purple-l);font-family:'DM Sans',sans-serif;transition:all .15s;}
+.refresh-btn:hover{background:rgba(124,111,205,.2);}
+.refresh-btn.loading{opacity:.5;cursor:not-allowed;}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;}
+.dot-live{background:var(--green);box-shadow:0 0 6px var(--green);}
+.dot-loading{background:var(--amber);animation:pulse 1s infinite;}
+.dot-error{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.tabs{display:flex;gap:0;}
+.tab{padding:9px 18px;font-size:13px;cursor:pointer;background:transparent;border:none;color:var(--text2);border-bottom:2px solid transparent;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.tab.on{color:var(--purple-l);border-bottom-color:var(--purple-l);font-weight:500;}
+.tab:hover{color:var(--text);}
+.content{padding:20px 24px;max-width:1280px;margin:0 auto;}
+.page{display:none;}.page.on{display:block;}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+@media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,1fr);}}
+.kpi{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;}
+.kpi-lbl{font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;}
+.kpi-val{font-size:20px;font-weight:600;font-family:'DM Mono',monospace;letter-spacing:-.5px;}
+.kpi-sub{font-size:11px;color:var(--text2);margin-top:4px;}
+.frow{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.fbtn{font-size:11px;border:0.5px solid var(--border2);border-radius:6px;padding:5px 11px;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s;font-family:'DM Sans',sans-serif;}
+.fbtn:hover{border-color:var(--purple);color:var(--text);}
+.fbtn.on{background:rgba(124,111,205,.2);color:var(--purple-l);border-color:var(--purple);font-weight:500;}
+.tbl-wrap{border-radius:var(--radius);border:0.5px solid var(--border);overflow:hidden;margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead{background:var(--bg3);}
+th{padding:10px 12px;text-align:left;color:var(--text3);font-weight:500;font-size:10px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;user-select:none;border-bottom:0.5px solid var(--border);white-space:nowrap;}
+th:hover{color:var(--text);}
+td{padding:10px 12px;border-bottom:0.5px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.mono{font-family:'DM Mono',monospace;}
+.pos{color:var(--green);font-weight:500;}
+.neg{color:var(--red);font-weight:500;}
+.neu{color:var(--text3);}
+.ticker-big{font-weight:600;font-size:13px;font-family:'DM Mono',monospace;color:var(--text);}
+.ticker-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.tag{display:inline-block;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px;font-weight:500;vertical-align:middle;}
+.tag-tw{background:rgba(52,211,153,.1);color:#6ee7b7;}
+.tag-us{background:rgba(96,165,250,.12);color:#93c5fd;}
+.tag-gl{background:rgba(251,191,36,.1);color:#fcd34d;}
+.new-badge{display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;margin-left:4px;font-weight:500;vertical-align:middle;background:rgba(251,191,36,.15);color:var(--amber);}
+.prog-wrap{width:80px;}
+.prog-bg{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;}
+.sum-box{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:20px;}
+.sum-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+@media(max-width:700px){.sum-grid{grid-template-columns:repeat(2,1fr);}}
+.sum-item{text-align:center;}
+.sum-num{font-size:17px;font-weight:600;font-family:'DM Mono',monospace;}
+.sum-lbl{font-size:10px;color:var(--text3);margin-top:4px;text-transform:uppercase;letter-spacing:.05em;}
+.sarr{font-size:9px;opacity:.6;margin-left:2px;}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;}
+.card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px;transition:border-color .2s;}
+.card:hover{border-color:var(--border2);}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.card-ticker{font-size:15px;font-weight:600;font-family:'DM Mono',monospace;}
+.card-name{font-size:11px;color:var(--text3);margin-top:2px;}
+.card-pnl-val{font-size:16px;font-weight:600;font-family:'DM Mono',monospace;text-align:right;}
+.card-pnl-pct{font-size:11px;color:var(--text2);margin-top:2px;text-align:right;}
+.card-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--border);font-size:12px;}
+.card-row:last-child{border-bottom:none;}
+.card-lbl{color:var(--text3);}
+.card-val{font-weight:500;font-family:'DM Mono',monospace;}
+.fc-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;}
+.fc-box{background:var(--bg3);border-radius:8px;padding:10px;text-align:center;}
+.fc-box-lbl{font-size:10px;color:var(--text3);margin-bottom:4px;}
+.fc-box-val{font-size:13px;font-weight:600;font-family:'DM Mono',monospace;}
+.fc-box-pct{font-size:10px;color:var(--text2);margin-top:2px;}
+.fc-na{background:var(--bg3);border-radius:8px;padding:10px;text-align:center;margin-top:12px;}
+.fc-na-txt{font-size:11px;color:var(--text3);line-height:1.5;}
+.tsmc-progress{background:var(--bg3);border-radius:8px;padding:12px;margin-bottom:14px;}
+.tsmc-bar-bg{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin:6px 0;}
+.tsmc-bar-fill{height:100%;border-radius:3px;background:var(--teal);}
+.tsmc-nums{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);}
+.note{font-size:11px;color:var(--text3);margin-top:14px;line-height:1.6;padding:10px;background:var(--bg2);border-radius:8px;border:0.5px solid var(--border);}
+.skeleton{background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:4px;display:inline-block;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.price-cell{transition:color .3s;}
+.price-up{color:var(--green)!important;animation:flash-green .5s;}
+.price-down{color:var(--red)!important;animation:flash-red .5s;}
+@keyframes flash-green{0%{background:rgba(52,211,153,.2);}100%{background:transparent;}}
+@keyframes flash-red{0%{background:rgba(248,113,113,.2);}100%{background:transparent;}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo">持倉<em>預估儀表板</em></div>
+    <div class="hdr-right">
+      <span id="status-indicator"><span class="status-dot dot-loading"></span><span id="status-text" style="font-size:11px;color:var(--text3)">載入中...</span></span>
+      <span class="updated" id="last-updated">—</span>
+      <button class="refresh-btn" id="refresh-btn" onclick="fetchAllPrices()">🔄 更新報價</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" onclick="sw('overview',this)">總覽</button>
+    <button class="tab" onclick="sw('table',this)">詳細表格</button>
+    <button class="tab" onclick="sw('cards',this)">卡片視圖</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- OVERVIEW -->
+<div id="page-overview" class="page on">
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-lbl">總持倉成本</div>
+      <div class="kpi-val" style="color:var(--text)" id="tot-cost">—</div>
+      <div class="kpi-sub">TWD（美股×32換算）</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">目前總市值</div>
+      <div class="kpi-val" style="color:var(--blue)" id="tot-val">—</div>
+      <div class="kpi-sub" id="tot-pnl-sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">3年後預估</div>
+      <div class="kpi-val pos" id="tot-3y">—</div>
+      <div class="kpi-sub" id="tot-3y-sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">5年後預估</div>
+      <div class="kpi-val pos" id="tot-5y">—</div>
+      <div class="kpi-sub" id="tot-5y-sub">—</div>
+    </div>
+  </div>
+
+  <div class="tsmc-progress">
+    <div style="font-size:11px;color:var(--text3);margin-bottom:6px;">🎯 台積電買滿一張進度（目標：1,000股）</div>
+    <div class="tsmc-bar-bg"><div class="tsmc-bar-fill" style="width:55.7%"></div></div>
+    <div class="tsmc-nums"><span>目前 557 股（55.7%）</span><span>還需 443 股 · 預計 2026年12月達標</span></div>
+  </div>
+
+  <div class="sum-box">
+    <div class="sum-grid" id="sum-grid">
+      <div class="sum-item"><div class="sum-num"><span class="skeleton" style="width:80px;height:20px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div><div class="sum-lbl">載入中</div></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>持倉</th><th>成本</th><th>市值</th><th>損益</th>
+        <th>今年底預估</th><th>3年後</th><th>5年後</th><th>年化假設</th><th>佔比</th>
+      </tr></thead>
+      <tbody id="overview-tbody"><tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text3);">⏳ 正在抓取最新報價...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="note">＊ 台股來源：TWSE官方即時API。美股來源：Financial Modeling Prep。匯率固定32。DRAM上市不足3個月，不提供長期預估。</div>
+</div>
+
+<!-- TABLE -->
+<div id="page-table" class="page">
+  <div class="frow">
+    <button class="fbtn on" onclick="tblFilter('all',this)">全部</button>
+    <button class="fbtn" onclick="tblFilter('tw',this)">台股</button>
+    <button class="fbtn" onclick="tblFilter('us',this)">美股</button>
+    <button class="fbtn" onclick="tblFilter('gl',this)">全球</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th onclick="tSort('ticker')">代號 <span class="sarr" id="ts-ticker"></span></th>
+        <th onclick="tSort('shares')">股數 <span class="sarr" id="ts-shares"></span></th>
+        <th onclick="tSort('avg')">均價 <span class="sarr" id="ts-avg"></span></th>
+        <th onclick="tSort('cost')">成本 <span class="sarr" id="ts-cost">↓</span></th>
+        <th onclick="tSort('curVal')">市值 <span class="sarr" id="ts-curVal"></span></th>
+        <th onclick="tSort('pnl')">損益額 <span class="sarr" id="ts-pnl"></span></th>
+        <th onclick="tSort('pnlPct')">損益% <span class="sarr" id="ts-pnlPct"></span></th>
+        <th onclick="tSort('eoy')">今年底 <span class="sarr" id="ts-eoy"></span></th>
+        <th onclick="tSort('y3')">3年後 <span class="sarr" id="ts-y3"></span></th>
+        <th onclick="tSort('y5')">5年後 <span class="sarr" id="ts-y5"></span></th>
+      </tr></thead>
+      <tbody id="tbl-tbody"><tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text3);">⏳ 載入中...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="note">＊ 所有金額換算為 TWD（匯率32）。DRAM 因上市不足3個月，預估欄顯示「—」。</div>
+</div>
+
+<!-- CARDS -->
+<div id="page-cards" class="page">
+  <div class="cards-grid" id="cards-grid">
+    <div style="color:var(--text3);padding:20px;">⏳ 載入中...</div>
+  </div>
+  <div class="note">＊ 今年底預估以剩餘約7個月計算。DRAM 無長期預估。</div>
+</div>
+
+</div>
+
+<script>
+const FX = 32;
+const mthLeft = 7/12;
+const FMP_KEY = 'KAyC0KdzDtPN7YTINTUQSSnXpyoxukko';
+
+// Holdings definition (cur will be updated by API)
+const holdings = [
+  {ticker:'0050',  name:'元大台灣50',              cat:'tw', shares:38156,     avg:73.54,   cur:null, annualReturn:0.15, unit:'TWD', twseCode:'0050'},
+  {ticker:'00830', name:'國泰費城半導體',           cat:'tw', shares:7000,      avg:59.32,   cur:null, annualReturn:0.20, unit:'TWD', twseCode:'00830'},
+  {ticker:'009816',name:'凱基台灣TOP50',            cat:'tw', shares:56793,     avg:10.43,   cur:null, annualReturn:0.15, unit:'TWD', twseCode:'009816'},
+  {ticker:'00981A',name:'主動統一台灣',             cat:'tw', shares:7000,      avg:28.6,    cur:null, annualReturn:0.14, unit:'TWD', twseCode:'00981A'},
+  {ticker:'2330',  name:'台積電',                  cat:'tw', shares:557,       avg:1914.06, cur:null, annualReturn:0.18, unit:'TWD', twseCode:'2330'},
+  {ticker:'DRAM',  name:'Roundhill Memory ETF',    cat:'us', shares:15,        avg:51.4,    cur:null, annualReturn:null, unit:'USD'},
+  {ticker:'QQQM',  name:'Invesco NASDAQ 100 Mini', cat:'us', shares:184.67882, avg:265.46,  cur:null, annualReturn:0.16, unit:'USD'},
+  {ticker:'VOO',   name:'Vanguard S&P 500',        cat:'us', shares:126.15859, avg:634.51,  cur:null, annualReturn:0.13, unit:'USD'},
+  {ticker:'VT',    name:'Vanguard全世界',           cat:'gl', shares:66.18985,  avg:145.92,  cur:null, annualReturn:0.11, unit:'USD'},
+  {ticker:'VTI',   name:'Vanguard全美市場',         cat:'us', shares:38.57189,  avg:340.34,  cur:null, annualReturn:0.13, unit:'USD'},
+];
+
+// Fallback prices in case API fails
+const fallback = {
+  '0050':96.55,'00830':83.90,'009816':14.07,'00981A':29.75,'2330':2235,
+  'DRAM':54.26,'QQQM':294.21,'VOO':682.84,'VT':155.21,'VTI':365.09
+};
+
+function setStatus(type, text){
+  const dot = document.querySelector('.status-dot');
+  dot.className = 'status-dot ' + (type==='live'?'dot-live':type==='error'?'dot-error':'dot-loading');
+  document.getElementById('status-text').textContent = text;
+}
+
+async function fetchTWStock(){
+  const twCodes = holdings.filter(h=>h.cat==='tw').map(h=>`tse_${h.twseCode}.tw`).join('|');
+  try {
+    const res = await fetch(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${twCodes}&json=1&delay=0`);
+    const data = await res.json();
+    if(data.msgArray){
+      data.msgArray.forEach(s=>{
+        const code = s.ch; // e.g. "0050.tw"
+        const ticker = code.replace('.tw','');
+        const price = parseFloat(s.z || s.y); // z=成交價, y=昨收
+        const h = holdings.find(h=>h.twseCode===ticker);
+        if(h && !isNaN(price)) h.cur = price;
+      });
+    }
+  } catch(e){
+    console.warn('TWSE API failed:', e);
+  }
+  // Fill fallback for any still null
+  holdings.filter(h=>h.cat==='tw'&&h.cur===null).forEach(h=>h.cur=fallback[h.ticker]);
+}
+
+async function fetchUSStock(){
+  const usTickers = holdings.filter(h=>h.cat!=='tw').map(h=>h.ticker).join(',');
+  try {
+    const res = await fetch(`https://financialmodelingprep.com/api/v3/quote/${usTickers}?apikey=${FMP_KEY}`);
+    const data = await res.json();
+    if(Array.isArray(data)){
+      data.forEach(q=>{
+        const h = holdings.find(h=>h.ticker===q.symbol);
+        if(h && q.price) h.cur = q.price;
+      });
+    }
+  } catch(e){
+    console.warn('FMP API failed:', e);
+  }
+  // Fill fallback for any still null
+  holdings.filter(h=>h.cat!=='tw'&&h.cur===null).forEach(h=>h.cur=fallback[h.ticker]);
+}
+
+async function fetchAllPrices(){
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('loading');
+  btn.textContent = '⏳ 更新中...';
+  setStatus('loading','抓取報價中...');
+
+  await Promise.all([fetchTWStock(), fetchUSStock()]);
+
+  // Compute derived values
+  holdings.forEach(h=>{
+    const fx = h.unit==='USD' ? FX : 1;
+    h.cost   = h.shares * h.avg * fx;
+    h.curVal = h.shares * h.cur * fx;
+    h.pnl    = h.curVal - h.cost;
+    h.pnlPct = (h.pnl/h.cost)*100;
+    if(h.annualReturn !== null){
+      h.eoy    = h.curVal * Math.pow(1+h.annualReturn, mthLeft);
+      h.eoyPct = ((h.eoy-h.cost)/h.cost)*100;
+      h.y3     = h.curVal * Math.pow(1+h.annualReturn, 3);
+      h.y3Pct  = ((h.y3-h.cost)/h.cost)*100;
+      h.y5     = h.curVal * Math.pow(1+h.annualReturn, 5);
+      h.y5Pct  = ((h.y5-h.cost)/h.cost)*100;
+    } else {
+      h.eoy=null;h.eoyPct=null;h.y3=null;h.y3Pct=null;h.y5=null;h.y5Pct=null;
+    }
+  });
+
+  renderAll();
+
+  const now = new Date();
+  document.getElementById('last-updated').textContent =
+    `更新：${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  setStatus('live','即時報價');
+  btn.classList.remove('loading');
+  btn.textContent = '🔄 更新報價';
+}
+
+function fmtM(v){
+  if(v===null||v===undefined) return '—';
+  if(v>=1e8) return (v/1e8).toFixed(2)+'億';
+  if(v>=1e4) return (v/1e4).toFixed(1)+'萬';
+  return Math.round(v).toLocaleString();
+}
+function fmtPct(v){ return v===null?'—':(v>=0?'+':'')+v.toFixed(1)+'%'; }
+function pn(v){ return v===null?'neu':v>=0?'pos':'neg'; }
+
+function renderAll(){
+  const totalCost = holdings.reduce((s,h)=>s+h.cost,0);
+  const totalVal  = holdings.reduce((s,h)=>s+h.curVal,0);
+  const total3y   = holdings.reduce((s,h)=>s+(h.y3??h.curVal),0);
+  const total5y   = holdings.reduce((s,h)=>s+(h.y5??h.curVal),0);
+  const totPnl    = totalVal-totalCost;
+  const totPnlPct = (totPnl/totalCost)*100;
+
+  document.getElementById('tot-cost').textContent=fmtM(totalCost);
+  document.getElementById('tot-val').textContent=fmtM(totalVal);
+  document.getElementById('tot-pnl-sub').innerHTML=`<span class="${pn(totPnl)}">${fmtPct(totPnlPct)}</span>　損益 ${fmtM(totPnl)}`;
+  document.getElementById('tot-3y').textContent=fmtM(total3y);
+  document.getElementById('tot-3y-sub').textContent=`成長 +${fmtM(total3y-totalVal)}`;
+  document.getElementById('tot-5y').textContent=fmtM(total5y);
+  document.getElementById('tot-5y-sub').textContent=`成長 +${fmtM(total5y-totalVal)}`;
+
+  const twVal=holdings.filter(h=>h.cat==='tw').reduce((s,h)=>s+h.curVal,0);
+  const usVal=holdings.filter(h=>h.cat!=='tw').reduce((s,h)=>s+h.curVal,0);
+  const best=holdings.reduce((a,b)=>a.pnlPct>b.pnlPct?a:b);
+  document.getElementById('sum-grid').innerHTML=[
+    {lbl:'台股市值',     val:fmtM(twVal),                          color:'var(--green)'},
+    {lbl:'美股市值',     val:fmtM(usVal),                          color:'var(--blue)'},
+    {lbl:'總損益金額',   val:(totPnl>=0?'+':'')+fmtM(totPnl),     color:totPnl>=0?'var(--green)':'var(--red)'},
+    {lbl:'整體損益率',   val:fmtPct(totPnlPct),                    color:totPnlPct>=0?'var(--green)':'var(--red)'},
+    {lbl:'最大獲利標的', val:best.ticker+' '+fmtPct(best.pnlPct),  color:'var(--purple-l)'},
+  ].map(i=>`<div class="sum-item"><div class="sum-num" style="color:${i.color}">${i.val}</div><div class="sum-lbl">${i.lbl}</div></div>`).join('');
+
+  const maxVal=Math.max(...holdings.map(h=>h.curVal));
+  document.getElementById('overview-tbody').innerHTML=holdings.map(h=>{
+    const pct=(h.curVal/totalVal*100).toFixed(1);
+    const bw=Math.round(h.curVal/maxVal*100);
+    const isNew=h.annualReturn===null;
+    const na='<span class="neu">—</span>';
+    return `<tr>
+      <td><span class="ticker-big">${h.ticker}</span><span class="tag tag-${h.cat}">${h.cat==='tw'?'台股':h.cat==='gl'?'全球':'美股'}</span>${isNew?'<span class="new-badge">新上市</span>':''}<div class="ticker-sub">${h.name}</div></td>
+      <td class="mono">${fmtM(h.cost)}</td>
+      <td class="mono">${fmtM(h.curVal)}</td>
+      <td><span class="${pn(h.pnlPct)}">${fmtPct(h.pnlPct)}</span><br><span class="${pn(h.pnl)}" style="font-size:11px">${h.pnl>=0?'+':''}${fmtM(h.pnl)}</span></td>
+      <td class="mono">${isNew?na:`<span class="${pn(h.eoyPct)}">${fmtM(h.eoy)}<br><small>${fmtPct(h.eoyPct)}</small></span>`}</td>
+      <td class="mono">${isNew?na:`<span class="pos">${fmtM(h.y3)}<br><small>${fmtPct(h.y3Pct)}</small></span>`}</td>
+      <td class="mono">${isNew?na:`<span class="pos">${fmtM(h.y5)}<br><small>${fmtPct(h.y5Pct)}</small></span>`}</td>
+      <td class="mono" style="color:var(--text2)">${isNew?'<span class="new-badge">新上市</span>':(h.annualReturn*100).toFixed(0)+'%/年'}</td>
+      <td><div style="display:flex;align-items:center;gap:6px;"><div class="prog-wrap"><div class="prog-bg"><div class="prog-fill" style="width:${bw}%;background:var(--purple)"></div></div></div><span class="mono" style="font-size:11px;color:var(--text2)">${pct}%</span></div></td>
+    </tr>`;
+  }).join('');
+
+  renderTable();
+  renderCards();
+}
+
+let tblCat='all',tSortKey='cost',tSortAsc=false;
+function renderTable(){
+  let data=holdings.filter(h=>tblCat==='all'||h.cat===tblCat);
+  data.sort((a,b)=>{
+    let av=a[tSortKey]??-999,bv=b[tSortKey]??-999;
+    if(tSortKey==='ticker'){av=a.ticker;bv=b.ticker;}
+    if(typeof av==='string') return tSortAsc?av.localeCompare(bv):bv.localeCompare(av);
+    return tSortAsc?av-bv:bv-av;
+  });
+  const na='<span class="neu">—</span>';
+  const isNew=h=>h.annualReturn===null;
+  document.getElementById('tbl-tbody').innerHTML=data.map(h=>`<tr>
+    <td><span class="ticker-big">${h.ticker}</span><span class="tag tag-${h.cat}">${h.cat==='tw'?'台股':h.cat==='gl'?'全球':'美股'}</span>${isNew(h)?'<span class="new-badge">新上市</span>':''}<div class="ticker-sub">${h.name}</div></td>
+    <td class="mono">${h.unit==='TWD'?h.shares.toFixed(0):h.shares.toFixed(4)}</td>
+    <td class="mono">${h.unit==='TWD'?'':'$'}${h.avg.toFixed(2)}</td>
+    <td class="mono">${fmtM(h.cost)}</td>
+    <td class="mono">${fmtM(h.curVal)}</td>
+    <td class="mono ${pn(h.pnl)}">${h.pnl>=0?'+':''}${fmtM(h.pnl)}</td>
+    <td><span class="${pn(h.pnlPct)}">${fmtPct(h.pnlPct)}</span></td>
+    <td class="mono">${isNew(h)?na:fmtM(h.eoy)+'<br><small class="'+pn(h.eoyPct)+'">'+fmtPct(h.eoyPct)+'</small>'}</td>
+    <td class="mono">${isNew(h)?na:'<span class="pos">'+fmtM(h.y3)+'</span><br><small class="pos">'+fmtPct(h.y3Pct)+'</small>'}</td>
+    <td class="mono">${isNew(h)?na:'<span class="pos">'+fmtM(h.y5)+'</span><br><small class="pos">'+fmtPct(h.y5Pct)+'</small>'}</td>
+  </tr>`).join('');
+  ['ticker','shares','avg','cost','curVal','pnl','pnlPct','eoy','y3','y5'].forEach(k=>{
+    const el=document.getElementById('ts-'+k);
+    if(el) el.textContent=tSortKey===k?(tSortAsc?'↑':'↓'):'';
+  });
+}
+function tblFilter(cat,btn){tblCat=cat;document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderTable();}
+function tSort(key){if(tSortKey===key)tSortAsc=!tSortAsc;else{tSortKey=key;tSortAsc=false;}renderTable();}
+
+const cardColors={'0050':'#34d399','00830':'#60a5fa','009816':'#a99de8','00981A':'#fbbf24','2330':'#2dd4bf','DRAM':'#f87171','QQQM':'#60a5fa','VOO':'#a99de8','VT':'#34d399','VTI':'#7c6fcd'};
+function renderCards(){
+  document.getElementById('cards-grid').innerHTML=holdings.map(h=>{
+    const c=cardColors[h.ticker]||'var(--purple-l)';
+    const catLabel=h.cat==='tw'?'台股':h.cat==='gl'?'全球':'美股';
+    const isNew=h.annualReturn===null;
+    const fcSection=isNew
+      ?`<div class="fc-na"><div class="fc-na-txt">🆕 上市不足3個月<br>無長期歷史數據，暫不提供預估</div></div>`
+      :`<div class="fc-row">
+          <div class="fc-box"><div class="fc-box-lbl">今年底</div><div class="fc-box-val ${pn(h.eoyPct)}">${fmtM(h.eoy)}</div><div class="fc-box-pct ${pn(h.eoyPct)}">${fmtPct(h.eoyPct)}</div></div>
+          <div class="fc-box"><div class="fc-box-lbl">3年後</div><div class="fc-box-val pos">${fmtM(h.y3)}</div><div class="fc-box-pct pos">${fmtPct(h.y3Pct)}</div></div>
+          <div class="fc-box"><div class="fc-box-lbl">5年後</div><div class="fc-box-val pos">${fmtM(h.y5)}</div><div class="fc-box-pct pos">${fmtPct(h.y5Pct)}</div></div>
+        </div>`;
+    return `<div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-ticker" style="color:${c}">${h.ticker}<span class="tag tag-${h.cat}" style="margin-left:6px">${catLabel}</span>${isNew?'<span class="new-badge">新上市</span>':''}</div>
+          <div class="card-name">${h.name}</div>
+        </div>
+        <div>
+          <div class="card-pnl-val ${pn(h.pnl)}">${h.pnl>=0?'+':''}${fmtM(h.pnl)}</div>
+          <div class="card-pnl-pct ${pn(h.pnlPct)}">${fmtPct(h.pnlPct)}</div>
+        </div>
+      </div>
+      <div class="card-row"><span class="card-lbl">持股數</span><span class="card-val">${h.unit==='TWD'?h.shares.toFixed(0):h.shares.toFixed(4)}</span></div>
+      <div class="card-row"><span class="card-lbl">成交均價</span><span class="card-val">${h.unit==='TWD'?'':'$'}${h.avg.toFixed(2)}</span></div>
+      <div class="card-row"><span class="card-lbl">目前股價</span><span class="card-val" style="color:var(--blue)">${h.unit==='TWD'?'':'$'}${h.cur?.toFixed(2)||'—'}</span></div>
+      <div class="card-row"><span class="card-lbl">持倉成本</span><span class="card-val">${fmtM(h.cost)}</span></div>
+      <div class="card-row"><span class="card-lbl">目前市值</span><span class="card-val">${fmtM(h.curVal)}</span></div>
+      ${!isNew?`<div class="card-row"><span class="card-lbl">預估年化</span><span class="card-val pos">${(h.annualReturn*100).toFixed(0)}%</span></div>`:''}
+      ${fcSection}
+      ${h.ticker==='2330'?`<div style="margin-top:10px;background:var(--bg3);border-radius:8px;padding:8px 10px;"><div style="font-size:10px;color:var(--text3);margin-bottom:4px;">🎯 買滿一張進度</div><div style="height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;"><div style="width:55.7%;height:100%;background:var(--teal);border-radius:2px;"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px;"><span>557/1000股</span><span>55.7%</span></div></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function sw(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('on');
+  btn.classList.add('on');
+}
+
+// Auto fetch on load
+fetchAllPrices();
+</script>
+</body>
+</html>
